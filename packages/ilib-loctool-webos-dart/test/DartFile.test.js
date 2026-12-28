@@ -21,6 +21,7 @@ if (!DartFile) {
     var DartFile = require("../DartFile.js");
     var DartFileType = require("../DartFileType.js");
     var CustomProject =  require("loctool/lib/CustomProject.js");
+    var XliffFactory = require("loctool/lib/XliffFactory.js");
     var RegularPseudo =  require("loctool/lib/RegularPseudo.js");
 }
 
@@ -181,7 +182,7 @@ describe("dartfile", function() {
         var set = d.getTranslationSet();
         expect(set).toBeTruthy();
 
-        var r = set.getBySource("High");
+        var r = set.getBy({reskey: "home_connect"})[0];
         expect(r).toBeTruthy();
         expect(r.getSource()).toBe("High");
         expect(r.getKey()).toBe("home_connect");
@@ -201,7 +202,7 @@ describe("dartfile", function() {
         var set = d.getTranslationSet();
         expect(set).toBeTruthy();
 
-        var r = set.getBySource("Channel");
+        var r = set.getBy({reskey: "speaker_channel"})[0];
         expect(r).toBeTruthy();
         expect(r.getSource()).toBe("Channel");
         expect(r.getKey()).toBe("speaker_channel");
@@ -221,7 +222,7 @@ describe("dartfile", function() {
         var set = d.getTranslationSet();
         expect(set).toBeTruthy();
 
-        var r = set.getBySource("High");
+        var r = set.getBy({reskey: "home_connect"})[0];
         expect(r).toBeTruthy();
         expect(r.getSource()).toBe("High");
         expect(r.getKey()).toBe("home_connect");
@@ -559,6 +560,28 @@ describe("dartfile", function() {
         expect(r.getSource()).toBe("This is also a test");
         expect(r.getKey()).toBe("This is also a test");
     });
+    test("DartFileParseWithKeyWrittenToXliff", function() {
+        expect.assertions(4);
+
+        var file = new DartFile({
+            project: p,
+            pathName: undefined,
+            type: dft
+        });
+        expect(file).toBeTruthy();
+
+        file.parse('translate("Standard");\n' +
+                 'translate("Standard", key: "PictureMode.Standard");');
+
+        var xliff = XliffFactory({ version: 2, style: "webOS" });
+        xliff.addSet(file.getTranslationSet());
+        var units = xliff.serialize().match(/<unit [^>]*>/g);
+
+        // the key is written as the name of the unit, only if it is given in the source code
+        expect(units.length).toBe(2);
+        expect(units[0]).not.toMatch(/ name=/);
+        expect(units[1]).toMatch(/ name="PictureMode\.Standard"/);
+    });
     test("DartFileParseMultipleWithKey", function() {
         expect.assertions(10);
 
@@ -579,7 +602,7 @@ describe("dartfile", function() {
         });
         expect(r).toBeTruthy();
         expect(r[0].getSource()).toBe("This is a test");
-        expect(r[0].getAutoKey()).toBeTruthy();
+        expect(r[0].getAutoKey()).toBe(false);
         expect(r[0].getKey()).toBe("x");
 
         r = set.getBy({
@@ -587,7 +610,7 @@ describe("dartfile", function() {
         });
         expect(r).toBeTruthy();
         expect(r[0].getSource()).toBe("This is a test");
-        expect(r[0].getAutoKey()).toBeTruthy();
+        expect(r[0].getAutoKey()).toBe(false);
         expect(r[0].getKey()).toBe("y");
     });
     test("DartFileParseMultipleSameLine", function() {
@@ -955,7 +978,7 @@ describe("dartfile", function() {
         var set = d.getTranslationSet();
         expect(set.size()).toBe(7);
 
-        var r = set.getBySource("Track");
+        var r = set.getBy({reskey: "music_track"})[0];
         expect(r).toBeTruthy();
         expect(r.getSource()).toBe("Track");
         expect(r.getKey()).toBe("music_track");
@@ -977,7 +1000,7 @@ describe("dartfile", function() {
         expect(r.getSource()).toBe("Trailing Commas");
         expect(r.getKey()).toBe("Trailing Commas");
 
-        var r = set.getBySource("Trailing Commas with key");
+        var r = set.getBy({reskey: "comma"})[0];
         expect(r).toBeTruthy();
         expect(r.getSource()).toBe("Trailing Commas with key");
         expect(r.getKey()).toBe("comma");

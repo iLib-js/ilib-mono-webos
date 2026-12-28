@@ -21,6 +21,7 @@ if (!CppFile) {
     var CppFile = require("../CppFile.js");
     var CppFileType = require("../CppFileType.js");
     var CustomProject =  require("loctool/lib/CustomProject.js");
+    var XliffFactory = require("loctool/lib/XliffFactory.js");
 }
 
 var p = new CustomProject({
@@ -545,6 +546,28 @@ describe("cppfile", function() {
         expect(r.getKey()).toBe("NO");
         expect(r.getComment()).toBe("Detail description");
     });
+    test("CppFileParseWithKeyWrittenToXliff", function() {
+        expect.assertions(4);
+
+        var file = new CppFile({
+            project: p,
+            pathName: undefined,
+            type: cppft
+        });
+        expect(file).toBeTruthy();
+
+        file.parse('mp_resBundle->getLocString("Standard");\n' +
+                 'mp_resBundle->getLocString("PictureMode.Standard", "Standard");');
+
+        var xliff = XliffFactory({ version: 2, style: "webOS" });
+        xliff.addSet(file.getTranslationSet());
+        var units = xliff.serialize().match(/<unit [^>]*>/g);
+
+        // the key is written as the name of the unit, only if it is given in the source code
+        expect(units.length).toBe(2);
+        expect(units[0]).not.toMatch(/ name=/);
+        expect(units[1]).toMatch(/ name="PictureMode\.Standard"/);
+    });
     test("CppFileParseMultipleWithKey", function() {
         expect.assertions(10);
 
@@ -565,7 +588,7 @@ describe("cppfile", function() {
         });
         expect(r).toBeTruthy();
         expect(r[0].getSource()).toBe("YES");
-        expect(r[0].getAutoKey()).toBeTruthy();
+        expect(r[0].getAutoKey()).toBe(false);
         expect(r[0].getKey()).toBe("YES.key");
 
         r = set.getBy({
@@ -573,7 +596,7 @@ describe("cppfile", function() {
         });
         expect(r).toBeTruthy();
         expect(r[0].getSource()).toBe("NO");
-        expect(r[0].getAutoKey()).toBeTruthy();
+        expect(r[0].getAutoKey()).toBe(false);
         expect(r[0].getKey()).toBe("NO.key");
     });
     test("CppFileParseWithDups", function() {
@@ -590,7 +613,7 @@ describe("cppfile", function() {
         var set = cppf.getTranslationSet();
         expect(set).toBeTruthy();
 
-        var r = set.getBySource("YES");
+        var r = set.getBy({reskey: "YES.key"})[0];
         expect(r).toBeTruthy();
         expect(r.getSource()).toBe("YES");
         expect(r.getKey()).toBe("YES.key");

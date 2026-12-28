@@ -213,7 +213,7 @@ DartFile.prototype.parse = function(data) {
                 key: this.makeKey(key),
                 sourceLocale: this.project.sourceLocale,
                 source: DartFile.unescapeString(match),
-                autoKey: true,
+                autoKey: false,
                 pathName: this.pathName,
                 state: "new",
                 comment: comment,

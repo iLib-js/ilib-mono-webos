@@ -21,6 +21,7 @@ if (!CFile) {
     var CFile = require("../CFile.js");
     var CFileType = require("../CFileType.js");
     var CustomProject =  require("loctool/lib/CustomProject.js");
+    var XliffFactory = require("loctool/lib/XliffFactory.js");
 }
 
 var p = new CustomProject({
@@ -560,6 +561,28 @@ describe("cfile", function() {
         expect(r.getKey()).toBe("Cancel");
         expect(r.getComment()).toBe("Detail description");
     });
+    test("CFileParseWithKeyWrittenToXliff", function() {
+        expect.assertions(4);
+
+        var file = new CFile({
+            project: p,
+            pathName: undefined,
+            type: cft
+        });
+        expect(file).toBeTruthy();
+
+        file.parse('resBundle_getLocString(res_bundle, "Standard");\n' +
+                 'resBundle_getLocStringWithKey(res_bundle, "PictureMode.Standard", "Standard");');
+
+        var xliff = XliffFactory({ version: 2, style: "webOS" });
+        xliff.addSet(file.getTranslationSet());
+        var units = xliff.serialize().match(/<unit [^>]*>/g);
+
+        // the key is written as the name of the unit, only if it is given in the source code
+        expect(units.length).toBe(2);
+        expect(units[0]).not.toMatch(/ name=/);
+        expect(units[1]).toMatch(/ name="PictureMode\.Standard"/);
+    });
     test("CFileParseMultipleWithKey", function() {
         expect.assertions(11);
 
@@ -580,7 +603,7 @@ describe("cfile", function() {
         });
         expect(r).toBeTruthy();
         expect(r[0].getSource()).toBe("Block");
-        expect(r[0].getAutoKey()).toBeTruthy();
+        expect(r[0].getAutoKey()).toBe(false);
         expect(r[0].getKey()).toBe("Block.key");
 
         r = set.getBy({
@@ -588,7 +611,7 @@ describe("cfile", function() {
         });
         expect(r).toBeTruthy();
         expect(r[0].getSource()).toBe("Cancel");
-        expect(r[0].getAutoKey()).toBeTruthy();
+        expect(r[0].getAutoKey()).toBe(false);
         expect(r[0].getKey()).toBe("Cancel.key");
         expect(r[0].getComment()).toBe("messages");
     });
@@ -612,7 +635,7 @@ describe("cfile", function() {
         });
         expect(r).toBeTruthy();
         expect(r[0].getSource()).toBe("Block");
-        expect(r[0].getAutoKey()).toBeTruthy();
+        expect(r[0].getAutoKey()).toBe(false);
         expect(r[0].getKey()).toBe("Block.key");
 
         r = set.getBy({
@@ -620,7 +643,7 @@ describe("cfile", function() {
         });
         expect(r).toBeTruthy();
         expect(r[0].getSource()).toBe("Cancel");
-        expect(r[0].getAutoKey()).toBeTruthy();
+        expect(r[0].getAutoKey()).toBe(false);
         expect(r[0].getKey()).toBe("Cancel.key");
     });
     test("CFileParseMultipleSameLine", function() {
@@ -640,7 +663,7 @@ describe("cfile", function() {
 
         expect(set.size()).toBe(3);
 
-        var r = set.getBySource("Block");
+        var r = set.getBy({reskey: "Block.key"})[0];
         expect(r).toBeTruthy();
         expect(r.getSource()).toBe("Block");
         expect(r.getKey()).toBe("Block.key");
