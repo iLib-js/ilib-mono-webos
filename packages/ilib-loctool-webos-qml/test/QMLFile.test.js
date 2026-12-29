@@ -23,6 +23,7 @@ if (!QMLFile) {
     var QMLFile = require("../QMLFile.js");
     var QMLFileType = require("../QMLFileType.js");
     var CustomProject =  require("loctool/lib/CustomProject.js");
+    var XliffFactory = require("loctool/lib/XliffFactory.js");
     var RegularPseudo =  require("loctool/lib/RegularPseudo.js");
     var ResourceFactory = require("loctool/lib/ResourceFactory.js");
     var SourceContextResourceString =  require("loctool/lib/SourceContextResourceString.js");
@@ -278,6 +279,30 @@ describe("qmlfile", function() {
         expect(r.getSource()).toBe("TV: Internal Storage [%1%2 Free / %3%4]");
         expect(r.getKey()).toBe("TV: Internal Storage [%1%2 Free / %3%4]");
     });
+    test("QMLFileParseWithKeyWrittenToXliff", function() {
+        expect.assertions(5);
+
+        var file = new QMLFile({
+            project: p,
+            pathName: undefined,
+            type: qmlft
+        });
+        expect(file).toBeTruthy();
+
+        file.parse('qsTr("Standard");\n' +
+                 'qsTr("Standard", "PictureMode.Standard");\n' +
+                 'qsTranslate("app", "Standard", "SoundMode.Standard");');
+
+        var xliff = XliffFactory({ version: 2, style: "webOS" });
+        xliff.addSet(file.getTranslationSet());
+        var units = xliff.serialize().match(/<unit [^>]*>/g);
+
+        // the key is written as the name of the unit, only if it is given in the source code
+        expect(units.length).toBe(3);
+        expect(units[0]).not.toMatch(/ name=/);
+        expect(units[1]).toMatch(/ name="PictureMode\.Standard"/);
+        expect(units[2]).toMatch(/ name="SoundMode\.Standard"/);
+    });
     test("QMLFileParseWithdisambiguation", function() {
         expect.assertions(5);
 
@@ -293,7 +318,7 @@ describe("qmlfile", function() {
         var set = qf.getTranslationSet();
         expect(set).toBeTruthy();
 
-        var r = set.getBySource("Ep");
+        var r = set.getBy({reskey: "Episode Abbreviation"})[0];
         expect(r).toBeTruthy();
         expect(r.getSource()).toBe("Ep");
         expect(r.getKey()).toBe("Episode Abbreviation");
@@ -313,7 +338,7 @@ describe("qmlfile", function() {
         var set = qf.getTranslationSet();
         expect(set).toBeTruthy();
 
-        var r = set.getBySource("Ep");
+        var r = set.getBy({reskey: "Episode Abbreviation"})[0];
         expect(r).toBeTruthy();
         expect(r.getSource()).toBe("Ep");
         expect(r.getKey()).toBe("Episode Abbreviation");
@@ -333,7 +358,7 @@ describe("qmlfile", function() {
         var set = qf.getTranslationSet();
         expect(set).toBeTruthy();
 
-        var r = set.getBySource("This function is not available.", "appLaunch");
+        var r = set.getBy({reskey: "disambiguation text"})[0];
         expect(r).toBeTruthy();
         expect(r.getSource()).toBe("This function is not available.");
         expect(r.getKey()).toBe("disambiguation text");
@@ -354,7 +379,7 @@ describe("qmlfile", function() {
         var set = qf.getTranslationSet();
         expect(set).toBeTruthy();
 
-        var r = set.getBySource("This function is not available.", "appLaunch");
+        var r = set.getBy({reskey: "disambiguation text"})[0];
         expect(r).toBeTruthy();
         expect(r.getSource()).toBe("This function is not available.");
         expect(r.getKey()).toBe("disambiguation text");
@@ -511,14 +536,14 @@ describe("qmlfile", function() {
         var set = qf.getTranslationSet();
         expect(set).toBeTruthy();
 
-        var r = set.getBySource("My Channels\n \t ...");
+        var r = set.getBy({reskey: "number"})[0];
         expect(r).toBeTruthy();
         expect(r.getSource()).toBe("My Channels\n \t ...");
         expect(r.getKey()).toBe("number");
         expect(r.getComment()).toBe("info to translator");
     });
     test("QMLFileParseSimpleWithTranslatorComment6", function() {
-        expect.assertions(6);
+        expect.assertions(7);
 
         var qf = new QMLFile({
             project: p,
@@ -535,10 +560,11 @@ describe("qmlfile", function() {
         var set = qf.getTranslationSet();
         expect(set).toBeTruthy();
 
-        var r = set.getBySource("My Channels\n \t ...", "context");
+        var r = set.getBy({reskey: "number"})[0];
         expect(r).toBeTruthy();
         expect(r.getSource()).toBe("My Channels\n \t ...");
         expect(r.getKey()).toBe("number");
+        expect(r.getContext()).toBe("context");
         expect(r.getComment()).toBe("info to translator");
     });
     test("QMLFileParseSimpleWithTranslatorComment7", function() {

@@ -21,6 +21,7 @@ if (!JavaScriptFile) {
     var JavaScriptFile = require("../JavaScriptFile.js");
     var JavaScriptFileType = require("../JavaScriptFileType.js");
     var CustomProject =  require("loctool/lib/CustomProject.js");
+    var XliffFactory = require("loctool/lib/XliffFactory.js");
     var RegularPseudo =  require("loctool/lib/RegularPseudo.js");
 }
 
@@ -171,7 +172,7 @@ describe("javascriptfile", function() {
         var set = j.getTranslationSet();
         expect(set).toBeTruthy();
 
-        var r = set.getBySource("Channel");
+        var r = set.getBy({reskey: "speaker_channel"})[0];
         expect(r).toBeTruthy();
         expect(r.getSource()).toBe("Channel");
         expect(r.getKey()).toBe("speaker_channel");
@@ -191,7 +192,7 @@ describe("javascriptfile", function() {
         var set = j.getTranslationSet();
         expect(set).toBeTruthy();
 
-        var r = set.getBySource("Channel");
+        var r = set.getBy({reskey: "speaker_channel"})[0];
         expect(r).toBeTruthy();
         expect(r.getSource()).toBe("Channel");
         expect(r.getKey()).toBe("speaker_channel");
@@ -211,7 +212,7 @@ describe("javascriptfile", function() {
         var set = j.getTranslationSet();
         expect(set).toBeTruthy();
 
-        var r = set.getBySource("Channel");
+        var r = set.getBy({reskey: "speaker_channel"})[0];
         expect(r).toBeTruthy();
         expect(r.getSource()).toBe("Channel");
         expect(r.getKey()).toBe("speaker_channel");
@@ -231,7 +232,7 @@ describe("javascriptfile", function() {
         var set = j.getTranslationSet();
         expect(set).toBeTruthy();
 
-        var r = set.getBySource("Channel");
+        var r = set.getBy({reskey: "speaker_channel"})[0];
         expect(r).toBeTruthy();
         expect(r.getSource()).toBe("Channel");
         expect(r.getKey()).toBe("speaker_channel");
@@ -252,7 +253,7 @@ describe("javascriptfile", function() {
         var set = j.getTranslationSet();
         expect(set).toBeTruthy();
 
-        var r = set.getBySource("Deselect All");
+        var r = set.getBy({reskey: "link_app_0065"})[0];
         expect(r).toBeTruthy();
         expect(r.getSource()).toBe("Deselect All");
         expect(r.getKey()).toBe("link_app_0065");
@@ -273,7 +274,7 @@ describe("javascriptfile", function() {
         var set = j.getTranslationSet();
         expect(set).toBeTruthy();
 
-        var r = set.getBySource("Channel");
+        var r = set.getBy({reskey: "speaker_channel"})[0];
         expect(r).toBeTruthy();
         expect(r.getSource()).toBe("Channel");
         expect(r.getKey()).toBe("speaker_channel");
@@ -784,6 +785,30 @@ describe("javascriptfile", function() {
         expect(r.getSource()).toBe("This is also a test");
         expect(r.getKey()).toBe("This is also a test");
     });
+    test("JavaScriptFileParseWithKeyWrittenToXliff", function() {
+        expect.assertions(5);
+
+        var file = new JavaScriptFile({
+            project: p,
+            pathName: undefined,
+            type: jsft
+        });
+        expect(file).toBeTruthy();
+
+        file.parse('rb.getString("Standard");\n' +
+                 'rb.getString("Standard", "PictureMode.Standard");\n' +
+                 '$L({key: "PictureMode.Standard.Symbol", value: "Standard"});');
+
+        var xliff = XliffFactory({ version: 2, style: "webOS" });
+        xliff.addSet(file.getTranslationSet());
+        var units = xliff.serialize().match(/<unit [^>]*>/g);
+
+        // the key is written as the name of the unit, only if it is given in the source code
+        expect(units.length).toBe(3);
+        expect(units[0]).not.toMatch(/ name=/);
+        expect(units[1]).toMatch(/ name="PictureMode\.Standard"/);
+        expect(units[2]).toMatch(/ name="PictureMode\.Standard\.Symbol"/);
+    });
     test("JavaScriptFileParseMultipleWithKey", function() {
         expect.assertions(10);
 
@@ -1161,7 +1186,7 @@ describe("javascriptfile", function() {
         var set = j.getTranslationSet();
         expect(set.size()).toBe(11);
 
-        var r = set.getBySource("Track");
+        var r = set.getBy({reskey: "music_track"})[0];
         expect(r).toBeTruthy();
         expect(r.getSource()).toBe("Track");
         expect(r.getKey()).toBe("music_track");

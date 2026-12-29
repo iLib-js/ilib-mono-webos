@@ -381,7 +381,7 @@ RustFile.prototype.parse = function(data) {
                 key: key,
                 sourceLocale: this.project.sourceLocale,
                 source: match,
-                autoKey: true,
+                autoKey: false,
                 pathName: this.pathName,
                 state: "new",
                 comment: RustFile.trimComment(comment),

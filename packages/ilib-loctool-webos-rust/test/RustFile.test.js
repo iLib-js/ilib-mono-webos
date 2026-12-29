@@ -21,6 +21,7 @@ if (!RustFile) {
     var RustFile = require("../RustFile.js");
     var RustFileType = require("../RustFileType.js");
     var CustomProject =  require("loctool/lib/CustomProject.js");
+    var XliffFactory = require("loctool/lib/XliffFactory.js");
 }
 
 var p = new CustomProject({
@@ -155,6 +156,46 @@ describe("rustfile", function() {
         expect(r).toBeTruthy();
         expect(r[0].getSource()).toBe("Standard");
         expect(r[0].getKey()).toBe("PictureMode.Standard");
+    });
+    test("RustFileParseWithKeyAutoKey", function() {
+        expect.assertions(3);
+
+        var rf = new RustFile({
+            project: p,
+            pathName: undefined,
+            type: rft
+        });
+        expect(rf).toBeTruthy();
+
+        // only the key made from the source string is an auto key
+        rf.parse('bundle.get_loc_string("Standard");\n' +
+                 'bundle.get_loc_string_with_key("PictureMode.Standard", "Standard");');
+
+        var set = rf.getTranslationSet();
+        expect(set.getBy({reskey: "Standard"})[0].getAutoKey()).toBe(true);
+        expect(set.getBy({reskey: "PictureMode.Standard"})[0].getAutoKey()).toBe(false);
+    });
+    test("RustFileParseWithKeyWrittenToXliff", function() {
+        expect.assertions(4);
+
+        var rf = new RustFile({
+            project: p,
+            pathName: undefined,
+            type: rft
+        });
+        expect(rf).toBeTruthy();
+
+        rf.parse('bundle.get_loc_string("Standard");\n' +
+                 'bundle.get_loc_string_with_key("PictureMode.Standard", "Standard");');
+
+        var xliff = XliffFactory({ version: 2, style: "webOS" });
+        xliff.addSet(rf.getTranslationSet());
+        var units = xliff.serialize().match(/<unit [^>]*>/g);
+
+        // the key is written as the name of the unit, only if it is given in the source code
+        expect(units.length).toBe(2);
+        expect(units[0]).not.toMatch(/ name=/);
+        expect(units[1]).toMatch(/ name="PictureMode\.Standard"/);
     });
     test("RustFileParseWithKeyNotDoubleExtracted", function() {
         expect.assertions(3);
@@ -810,10 +851,10 @@ describe("rustfile", function() {
         expect(set.size()).toBe(8);
         expect(set.getBySource("Yes")).toBeTruthy();
         expect(set.getBySource("Hello, world!")).toBeTruthy();
-        expect(set.getBySource("Standard").getKey()).toBe("PictureMode.Standard");
+        expect(set.getBy({reskey: "PictureMode.Standard"})[0].getSource()).toBe("Standard");
         // multi-line arguments with a trailing comma
         expect(set.getBySource("Picture")).toBeTruthy();
-        expect(set.getBySource("Low").getKey()).toBe("EnergyMode.Low");
+        expect(set.getBy({reskey: "EnergyMode.Low"})[0].getSource()).toBe("Low");
     });
     test("RustFileResourceHasMapping", function() {
         expect.assertions(4);
@@ -830,7 +871,7 @@ describe("rustfile", function() {
         var set = rf.getTranslationSet();
         var expected = { "template": "[resourceDir]/[localeDir]/rsstrings.json" };
         expect(set.getBySource("OK").mapping).toStrictEqual(expected);
-        expect(set.getBySource("Standard").mapping).toStrictEqual(expected);
+        expect(set.getBy({reskey: "PictureMode.Standard"})[0].mapping).toStrictEqual(expected);
         expect(rf.mapping).toStrictEqual(expected);
     });
     test("RustFileConstructorWithoutType", function() {
@@ -907,9 +948,9 @@ describe("rustfile", function() {
         rf.parse('let s = res_bundle.get_loc_string_with_key("PictureMode.Standard", "Standard"); // i18n picture mode');
 
         var set = rf.getTranslationSet();
-        var r = set.getBySource("Standard");
+        var r = set.getBy({reskey: "PictureMode.Standard"})[0];
         expect(r).toBeTruthy();
-        expect(r.getKey()).toBe("PictureMode.Standard");
+        expect(r.getSource()).toBe("Standard");
         expect(r.getComment()).toBe("picture mode");
     });
     test("RustFileTrimCommentUndefined", function() {
@@ -1004,7 +1045,7 @@ describe("rustfile", function() {
         var set = rf.getTranslationSet();
         expect(set).toBeTruthy();
         expect(set.size()).toBe(1);
-        expect(set.getBySource("Two").getKey()).toBe("Key.Two");
+        expect(set.getBy({reskey: "Key.Two"})[0].getSource()).toBe("Two");
     });
     test("RustFileParseWithKeyEmptyKey", function() {
         expect.assertions(3);
